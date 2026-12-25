@@ -1,3 +1,11 @@
 name = "carta-navidad-michael"
 main = "src/index.js"
 compatibility_date = "2026-12-24"
+
+[[durable_objects.bindings]]
+name = "CARTA"
+class_name = "CartaUnica"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CartaUnica"]
