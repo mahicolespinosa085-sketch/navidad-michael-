@@ -1,41 +1,25 @@
-export default {
-  async fetch(request) {
-    const html = `<!DOCTYPE html>
+const PAGINA = `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Una carta para ti ❤️</title>
 <style>
+* { box-sizing: border-box; }
 body {
-  margin: 0;
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg,#071b16,#163c2d);
-  color: white;
-  font-family: Georgia, serif;
-  text-align: center;
-  padding: 20px;
+  margin: 0; min-height: 100vh; display: grid; place-items: center;
+  padding: 20px; background: linear-gradient(135deg,#071b16,#163c2d);
+  color: white; font-family: Georgia,serif; text-align: center;
 }
 .card {
-  max-width: 480px;
-  padding: 35px 25px;
-  background: #fff8e9;
-  color: #563b2d;
-  border-radius: 18px;
-  box-shadow: 0 15px 50px #0008;
+  max-width: 480px; padding: 35px 25px; background: #fff8e9;
+  color: #563b2d; border-radius: 18px; box-shadow: 0 15px 50px #0008;
 }
 h1 { color: #9d2435; }
 p { line-height: 1.8; }
 button {
-  background: #9d2435;
-  color: white;
-  border: 0;
-  padding: 13px 24px;
-  border-radius: 25px;
-  cursor: pointer;
-  font-size: 16px;
+  background: #9d2435; color: white; border: 0; padding: 13px 24px;
+  border-radius: 25px; cursor: pointer; font-size: 16px;
 }
 </style>
 </head>
@@ -46,12 +30,71 @@ button {
 <p>Gracias por formar parte de mi vida, por los momentos compartidos y por los recuerdos que hemos construido.</p>
 <p>Que esta Navidad te regale motivos para sonreír y que el próximo año esté lleno de cosas maravillosas.</p>
 <p><strong>Con mucho cariño,<br>Michael ❤️</strong></p>
-<button onclick="this.parentElement.innerHTML='<h1>❤️</h1><p>Gracias por abrir esta carta.</p>'">Cerrar carta</button>
+<button onclick="cerrarCarta()">Cerrar carta</button>
 </div>
+<script>
+async function cerrarCarta() {
+  const respuesta = await fetch("/close", { method: "POST" });
+  document.body.innerHTML = respuesta.ok
+    ? "<h1>❤️ Carta cerrada. Gracias por leerla.</h1>"
+    : "<h1>No se pudo cerrar la carta.</h1>";
+}
+</script>
 </body>
 </html>`;
-    return new Response(html, {
-      headers: { "content-type": "text/html;charset=UTF-8" }
-    });
+
+export default {
+  async fetch(request, env) {
+    const id = env.CARTA.idFromName("carta-navidad-michael");
+    return env.CARTA.get(id).fetch(request);
   }
 };
+
+export class CartaUnica {
+  constructor(state) {
+    this.state = state;
+  }
+
+  async fetch(request) {
+    const cookie = request.headers.get("Cookie") || "";
+    const match = cookie.match(/carta_session=([a-f0-9-]+)/);
+    let session = match ? match[1] : null;
+
+    let datos = await this.state.storage.get("carta");
+
+    if (request.method === "POST" && new URL(request.url).pathname === "/close") {
+      if (!datos || datos.consumida || !session || session !== datos.session) {
+        return new Response("Acceso no autorizado", { status: 403 });
+      }
+      datos.consumida = true;
+      await this.state.storage.put("carta", datos);
+      return new Response("Carta cerrada", { status: 200 });
+    }
+
+    if (datos?.consumida) {
+      return new Response("Esta carta ya fue cerrada. ❤️", { status: 410 });
+    }
+
+    if (!datos) {
+      session = crypto.randomUUID();
+      datos = { session, consumida: false };
+      await this.state.storage.put("carta", datos);
+      return new Response(PAGINA, {
+        headers: {
+          "Content-Type": "text/html;charset=UTF-8",
+          "Set-Cookie": `carta_session=${session}; HttpOnly; Secure; SameSite=Strict; Path=/`
+        }
+      });
+    }
+
+    if (!session || session !== datos.session) {
+      return new Response("Esta carta ya está reservada para otra persona. ❤️", {
+        status: 403
+      });
+    }
+
+    return new Response(PAGINA, {
+      headers: { "Content-Type": "text/html;charset=UTF-8" }
+    });
+  }
+}
