@@ -1,0 +1,57 @@
+export default {
+  async fetch(request) {
+    const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Una carta para ti ❤️</title>
+<style>
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg,#071b16,#163c2d);
+  color: white;
+  font-family: Georgia, serif;
+  text-align: center;
+  padding: 20px;
+}
+.card {
+  max-width: 480px;
+  padding: 35px 25px;
+  background: #fff8e9;
+  color: #563b2d;
+  border-radius: 18px;
+  box-shadow: 0 15px 50px #0008;
+}
+h1 { color: #9d2435; }
+p { line-height: 1.8; }
+button {
+  background: #9d2435;
+  color: white;
+  border: 0;
+  padding: 13px 24px;
+  border-radius: 25px;
+  cursor: pointer;
+  font-size: 16px;
+}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>🎄 Feliz Navidad 🎄</h1>
+<p>Quiero desearte una Navidad llena de paz, alegría y muchas bendiciones.</p>
+<p>Gracias por formar parte de mi vida, por los momentos compartidos y por los recuerdos que hemos construido.</p>
+<p>Que esta Navidad te regale motivos para sonreír y que el próximo año esté lleno de cosas maravillosas.</p>
+<p><strong>Con mucho cariño,<br>Michael ❤️</strong></p>
+<button onclick="this.parentElement.innerHTML='<h1>❤️</h1><p>Gracias por abrir esta carta.</p>'">Cerrar carta</button>
+</div>
+</body>
+</html>`;
+    return new Response(html, {
+      headers: { "content-type": "text/html;charset=UTF-8" }
+    });
+  }
+};
